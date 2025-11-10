@@ -1,0 +1,628 @@
+Turbo Assembler	 Version 3.0	    04/30/24 23:19:45	    Page 1
+kconst.ASM
+
+
+
+      1	0000			     DATA SEGMENT PARA PUBLIC 'DATA'
+      2	0000  50 72 65 73 73 20	41+  TEXT1 DB 'Press A for automatic or	I for interactive$'
+      3	      20 66 6F 72 20 61	75+
+      4	      74 6F 6D 61 74 69	63+
+      5	      20 6F 72 20 49 20	66+
+      6	      6F 72 20 69 6E 74	65+
+      7	      72 61 63 74 69 76	65+
+      8	      24
+      9
+     10	002B  07*(00)		     INNR DB 7 DUP (0)
+     11	0032  45 6E 74 65 72 20	61+  TEXTNR DB 'Enter a	4 digit	number:	$'
+     12	      20 34 20 64 69 67	69+
+     13	      74 20 6E 75 6D 62	65+
+     14	      72 3A 20 24
+     15
+     16	004B  04*(00)		     AUX DB 4 DUP (0)
+     17
+     18	004F  30 30 30 30 20 2D	20+  TEMPLT DB '0000 - 0000 = 0000$'
+     19	      30 30 30 30 20 3D	20+
+     20	      30 30 30 30 24
+     21
+     22	0062  49 74 65 72 61 74	69+  TEXT3 DB 'Iterations: 0$'
+     23	      6F 6E 73 3A 20 30	24
+     24	0070  57 72 6F 6E 67 20	69+  TEXT4 DB 'Wrong input, try	again:$'
+     25	      6E 70 75 74 2C 20	74+
+     26	      72 79 20 61 67 61	69+
+     27	      6E 3A 24
+     28	0088  30 30 30 30 20 30	0A+  TEXT5 DB '0000 0',10,'$'
+     29	      24
+     30
+     31	0090  0000		     ATTR_NORMAL DW  0000H
+     32	0092  6F 75 74 6B 2E 74	78+  FILE_NAME	     DB	 'outk.txt',0
+     33	      74 00
+     34	009B  0092r		     ADR_FILE_NAME   DW	 FILE_NAME
+     35	009D  02		     READ_WRITE	     DB	 02H
+     36
+     37	009E  0000		     HAND		 DW 0
+     38
+     39	00A0  0000		     SMPL DW 0
+     40
+     41	00A2			     DATA ENDS
+     42
+     43				     SCR MACRO VAR	     ;Macro that writes	on the output the string in VAR	and also writes	a   +
+     44				     newline
+     45					     MOV AH, 09h
+     46					     LEA DX, VAR
+     47					     INT 21h
+     48					     MOV AH, 02h
+     49					     MOV DL, 10
+     50					     INT 21h
+     51				     ENDM
+     52
+     53
+     54	0000			     CODE SEGMENT PARA PUBLIC 'CODE'
+     55				     ASSUME CS:CODE, DS:DATA
+     56
+     57
+Turbo Assembler	 Version 3.0	    04/30/24 23:19:45	    Page 2
+kconst.ASM
+
+
+
+     58				     ;-----------------------------------------	MAIN PROCEDURE					    +
+     59				     -----------------------------------------------
+     60
+     61	0000			     MAIN PROC FAR
+     62
+     63
+     64	0000  1E		     PUSH DS
+     65	0001  33 C0		     XOR AX,AX
+     66	0003  50		     PUSH AX
+     67	0004  B8 0000s		     MOV AX,DATA
+     68	0007  8E D8		     MOV DS,AX
+     69
+     70
+     71				     SCR TEXT1			     ; The user	is asked for input in order to choose between	    +
+     72				     Interactive and Automatic modes
+1    73	0009  B4 09			     MOV AH, 09h
+1    74	000B  BA 0000r			     LEA DX, TEXT1
+1    75	000E  CD 21			     INT 21h
+1    76	0010  B4 02			     MOV AH, 02h
+1    77	0012  B2 0A			     MOV DL, 10
+1    78	0014  CD 21			     INT 21h
+     79
+     80	0016			     BEGN:
+     81
+     82	0016  B4 01		     MOV AH, 01h
+     83	0018  CD 21		     INT 21h
+     84
+     85
+     86	001A  3C 69		     CMP AL, 'i'     ; If the input is 'i' the code for	Interactive mode will be executed
+     87	001C  75 62		     JNZ NOTI
+     88						     ;-------INTERACTIVE MODE-------
+     89
+     90	001E  E8 00F3		     CALL CIT	     ; Takes a 4 digit nr from input and places	its value in AX
+     91
+     92	0021  B9 0000		     MOV CX, 0	     ; CX is used to count the nr of iterations, and its value is saved	on the stack
+     93	0024  51		     PUSH CX
+     94
+     95	0025			     MLP:	     ;Here begins the main loop	for the	interactive mode
+     96
+     97	0025  E8 0133		     CALL SORT	     ; AX is sorted in descending order
+     98	0028  E8 018B		     CALL INVRS	     ; its inverse is placed on	BX
+     99
+    100	002B  E8 01A3		     CALL ABSDIF ; AX hold the bigger nr, BX the smaller one and DX their difference
+    101
+    102	002E  52		     PUSH DX
+    103	002F  53		     PUSH BX
+    104
+    105	0030  BB 0003		     MOV BX, 3		     ;AX(the bigger nr)	is placed in the template
+    106	0033  E8 01AD		     CALL SETTMP
+    107
+    108	0036  5B		     POP BX
+    109	0037  8B C3		     MOV AX, BX		     ;BX(the smaller nr) is placed in the template
+    110	0039  BB 000A		     MOV BX, 10
+    111	003C  E8 01A4		     CALL SETTMP
+    112
+    113	003F  5A		     POP DX	     ;DX(the difference) is placed in the template
+    114	0040  8B C2		     MOV AX, DX
+Turbo Assembler	 Version 3.0	    04/30/24 23:19:45	    Page 3
+kconst.ASM
+
+
+
+    115	0042  52		     PUSH DX
+    116	0043  BB 0011		     MOV BX, 17
+    117	0046  E8 019A		     CALL SETTMP
+    118
+    119	0049  B4 09		     MOV AH, 09h	     ;The template is written to the output followed by	a newline
+    120	004B  CD 21			     INT 21h
+    121	004D  B4 02			     MOV AH, 02h
+    122	004F  B2 0A			     MOV DL, 10
+    123	0051  CD 21			     INT 21h
+    124
+    125	0053  5A		     POP DX
+    126	0054  8B C2		     MOV AX, DX		     ;The difference is	placed in AX
+    127
+    128	0056  59		     POP CX
+    129	0057  83 C1 01		     ADD CX, 1		     ;The iteration counter is incremented
+    130	005A  51		     PUSH CX
+    131
+    132	005B  3D 181E		     CMP AX, 6174    ;If the difference	is not Kaprekar's Constant the main loop is done again and  +
+    133				     so	on...until it reaches the Constant
+    134	005E  75 03		     JNZ CHCK
+    135	0060  EB 06 90		     JMP SKIPF
+    136
+    137	0063			     CHCK:
+    138	0063  3D 0000		     CMP AX, 0
+    139	0066  75 BD		     JNZ MLP
+    140
+    141
+    142	0068			     SKIPF:	     ;If Kaprekar's Constant is	reached, the nr	of iterations is written to the	    +
+    143				     output
+    144	0068  59		     POP CX
+    145
+    146	0069  83 C1 30		     ADD CX, '0'
+    147	006C  88 0E 006Er	     MOV TEXT3[12], CL
+    148				     SCR TEXT3
+1   149	0070  B4 09			     MOV AH, 09h
+1   150	0072  BA 0062r			     LEA DX, TEXT3
+1   151	0075  CD 21			     INT 21h
+1   152	0077  B4 02			     MOV AH, 02h
+1   153	0079  B2 0A			     MOV DL, 10
+1   154	007B  CD 21			     INT 21h
+    155
+    156
+    157	007D  E9 0093		     JMP DONE		     ;Jumps to the end of the procedure
+    158
+    159
+    160	0080			     NOTI:
+    161	0080  3C 61		     CMP AL, 'a'	     ; If the input is 'a' the code for	Automatic mode will be executed
+    162	0082  75 7F		     JNZ NOTA
+    163						     ;-------AUTOMATIC MODE-------
+    164
+    165	0084  B4 3C		     MOV AH, 3CH
+    166	0086  33 C9			 XOR CX, CX		     ;The file with the	name OUTK.txt is created
+    167	0088  0B 0E 0090r		 OR CX,	ATTR_NORMAL
+    168	008C  8B 16 009Br		 MOV DX, ADR_FILE_NAME
+    169	0090  CD 21			 INT 21H
+    170
+    171	0092  E8 016A		     CALL WIF		     ;File is opened
+Turbo Assembler	 Version 3.0	    04/30/24 23:19:45	    Page 4
+kconst.ASM
+
+
+
+    172	0095  89 1E 009Er	     MOV HAND, BX    ;Handle is	saved in HAND variable
+    173
+    174	0099			     MMLP2:
+    175	0099  A1 00A0r		     MOV AX, SMPL    ; AX recieves the value stored in SMPL, using it to reach Kaprekar's Constant
+    176
+    177	009C  B9 0000		     MOV CX, 0		     ; CX is used to count the nr of iterations, and its value is saved	on  +
+    178				     the stack
+    179	009F  51		     PUSH CX
+    180
+    181	00A0			     MLP2:	     ; The loop	for finding Kaprekar's constant	and the	nr of iterations to reach it
+    182	00A0  E8 00B8		     CALL SORT	     ; AX is sorted in descending order
+    183	00A3  E8 0110		     CALL INVRS	     ; its inverse is placed on	BX
+    184
+    185	00A6  E8 0128		     CALL ABSDIF ;The difference is placed in DX
+    186
+    187	00A9  8B C2		     MOV AX, DX
+    188
+    189	00AB  59		     POP CX
+    190	00AC  83 C1 01		     ADD CX, 1	     ;The iteration counter is incremented
+    191	00AF  51		     PUSH CX
+    192
+    193	00B0  3D 181E		     CMP AX, 6174    ;If the difference	is not Kaprekar's Constant the loop is done again and so    +
+    194				     on...until	it reaches the Constant
+    195	00B3  75 03		     JNZ CHCK2
+    196	00B5  EB 06 90		     JMP SKIPF2
+    197
+    198	00B8			     CHCK2:
+    199	00B8  3D 0000		     CMP AX, 0
+    200	00BB  75 E3		     JNZ MLP2
+    201
+    202
+    203	00BD			     SKIPF2:		     ;Kaprekar's Constant is reached
+    204	00BD  59		     POP CX
+    205
+    206	00BE  83 C1 30		     ADD CX, '0'
+    207	00C1  88 0E 008Dr	     MOV TEXT5[5], CL
+    208
+    209	00C5  51		     PUSH CX
+    210
+    211	00C6  A1 00A0r		     MOV AX, SMPL    ; The nr for which	we reached the constant	and the	nr of iterations is taken   +
+    212				     digit by digit, each converted into ascii
+    213	00C9  BB 000A		     MOV BX, 10		     ; and placed into a template at TEXT5
+    214	00CC  B9 0004		     MOV CX, 4
+    215	00CF  BE 0003		     MOV SI, 3
+    216
+    217	00D2			     NEXT5:
+    218	00D2  33 D2			     XOR DX, DX
+    219	00D4  F7 F3			     DIV BX
+    220	00D6  83 C2 30			     ADD DX, '0'
+    221	00D9  88 94 0088r		     MOV TEXT5[SI], DL
+    222	00DD  4E			     DEC SI
+    223	00DE  E2 F2		     LOOP NEXT5
+    224
+    225	00E0  59		     POP CX
+    226
+    227	00E1  8B 1E 009Er	     MOV BX, HAND    ;The template is written to the file
+    228	00E5  BA 0088r		     LEA DX, TEXT5
+Turbo Assembler	 Version 3.0	    04/30/24 23:19:45	    Page 5
+kconst.ASM
+
+
+
+    229	00E8  B4 40		     MOV AH, 40H
+    230	00EA  B9 0007			 MOV CX, 7
+    231	00ED  CD 21			 INT 21H
+    232
+    233	00EF  83 06 00A0r 01	     ADD SMPL, 1	     ;SMPL is incremented, and repeats all the previous	steps until it	    +
+    234				     reaches 10	thousand, that is when it stops	and closes the files
+    235	00F4  81 3E 00A0r 2710	     CMP SMPL, 10000
+    236	00FA  75 9D		     JNZ MMLP2
+    237
+    238
+    239	00FC  B4 3E			 MOV AH, 3EH ; Closes file
+    240	00FE  CD 21			 INT 21H
+    241
+    242	0100  EB 11 90		     JMP DONE
+    243
+    244	0103			     NOTA:		     ;if neither 'a' nor 'i' are inputted, an error message is printed and  +
+    245				     the user is asked for again for input
+    246				     SCR TEXT4
+1   247	0103  B4 09			     MOV AH, 09h
+1   248	0105  BA 0070r			     LEA DX, TEXT4
+1   249	0108  CD 21			     INT 21h
+1   250	010A  B4 02			     MOV AH, 02h
+1   251	010C  B2 0A			     MOV DL, 10
+1   252	010E  CD 21			     INT 21h
+    253	0110  E9 FF03		     JMP BEGN
+    254
+    255	0113			     DONE:		     ;the end of the main procedure
+    256
+    257	0113  CB		     RET
+    258	0114			     MAIN ENDP
+    259
+    260				     ;-----------------------------------------	CIT PROCEDURE					    +
+    261				     -----------------------------------------------
+    262
+    263	0114			     CIT PROC NEAR		     ;This procedure reads a 4 digit number from the input and puts +
+    264				     its value into AX
+    265
+    266	0114			     RETRY:
+    267
+    268					     SCR TEXTNR			     ;Input is requested and the destination INNR is set for+
+    269				     reading a 4 digit nr
+1   270	0114  B4 09			     MOV AH, 09h
+1   271	0116  BA 0032r			     LEA DX, TEXTNR
+1   272	0119  CD 21			     INT 21h
+1   273	011B  B4 02			     MOV AH, 02h
+1   274	011D  B2 0A			     MOV DL, 10
+1   275	011F  CD 21			     INT 21h
+    276
+    277	0121  C6 06 002Br 05		     MOV INNR[0], 5
+    278	0126  BA 002Br			     LEA DX, INNR
+    279	0129  B4 0A			     MOV AH, 0Ah
+    280	012B  CD 21			     INT 21h
+    281
+    282	012D  33 C0			     XOR AX, AX			     ;This part	transfers the nr from INNR to AX
+    283	012F  BB 000A			     MOV BX, 10
+    284	0132  B9 0004			     MOV CX, 4
+    285	0135  BE 0002			     MOV SI, 2
+Turbo Assembler	 Version 3.0	    04/30/24 23:19:45	    Page 6
+kconst.ASM
+
+
+
+    286
+    287	0138				     NEXT:
+    288	0138  80 BC 002Br 30			     CMP INNR[SI], '0'		     ;Checks if	the inputed digits are valid, if    +
+    289				     not, it jumps back	to the start of	the procedure and asks again
+    290	013D  72 D5				     JB	RETRY
+    291	013F  80 BC 002Br 39			     CMP INNR[SI], '9'
+    292	0144  77 CE				     JA	RETRY
+    293
+    294	0146  80 AC 002Br 30			     SUB INNR[SI], '0'		     ;Converts the ascii value into the	proper value
+    295	014B  F7 E3				     MUL BX		     ;Multiplies AX with 10 and	adds each digit, thus	    +
+    296				     reconstructing the	nr into	AX
+    297	014D  52				     PUSH DX
+    298	014E  33 D2				     XOR DX, DX
+    299	0150  8A 94 002Br			     MOV DL, INNR[SI]		     ;it uses DX so that it adds into AX and not AL,+
+    300				     thus carrying the value on	addition from AL to AH
+    301	0154  03 C2				     ADD AX, DX
+    302	0156  5A				     POP DX
+    303
+    304	0157  46				     INC SI
+    305	0158  E2 DE			     LOOP NEXT
+    306
+    307	015A  C3		     RET
+    308	015B			     CIT ENDP
+    309
+    310				     ;-----------------------------------------	SORT PROCEDURE					    +
+    311				     -----------------------------------------------
+    312
+    313	015B			     SORT PROC NEAR		     ; Sorts digits of AX decimal number in ascending order
+    314
+    315
+    316	015B  53			     PUSH BX
+    317	015C  BB 000A			     MOV BX, 10
+    318	015F  B9 0004			     MOV CX, 4
+    319	0162  BE 0000			     MOV SI, 0
+    320	0165  33 D2			     XOR DX, DX
+    321
+    322	0167				     NEXTS:			     ;Puts nr from AX into AUX digit by	digit by dividing   +
+    323				     with 10
+    324	0167  F7 F3				     DIV BX
+    325	0169  88 94 004Br			     MOV AUX[SI], DL
+    326	016D  33 D2				     XOR DX, DX
+    327	016F  46				     INC SI
+    328	0170  E2 F5			     LOOP NEXTS
+    329
+    330
+    331	0172  B9 0003			     MOV CX, 3
+    332	0175  BE 0000			     MOV SI, 0
+    333
+    334	0178				     NEXTI:		     ; Sorts the digits	in AUX in ascending order using	2 loops. It +
+    335				     compares first digit with every other one.	When a smaller one is found they are switched
+    336	0178  51				     PUSH CX	     ; It does the same	for the	second digit and the remaining ones +
+    337				     after it and so on
+    338									     ; Even though AUX is sorted in ascending order, the    +
+    339				     number placed in AX will have each	digit in descending order, due to the way the last loop	    +
+    340				     transfers
+    341									     ; the number in AX
+    342
+Turbo Assembler	 Version 3.0	    04/30/24 23:19:45	    Page 7
+kconst.ASM
+
+
+
+    343	0179  8B FE				     MOV DI, SI		     ; the values on positions SI are compared to those	on  +
+    344				     positions DI. On each iteration DI	starts from SI+1
+    345	017B  47				     INC DI
+    346	017C					     NEXTJ:
+    347	017C  50					     PUSH AX	     ; Places the digits that are to be	compared into AX and+
+    348				     DX
+    349	017D  52					     PUSH DX
+    350	017E  33 C0					     XOR AX, AX
+    351	0180  33 D2					     XOR DX, DX
+    352	0182  8A 84 004Br				     MOV AL, AUX[SI]
+    353	0186  8A 95 004Br				     MOV DL, AUX[DI]
+    354
+    355	018A  3B C2					     CMP AX, DX		     ; if AX < DX nothing happens, else	they switch +
+    356				     places
+    357	018C  72 08					     JB	LESS
+    358
+    359	018E  88 94 004Br				     MOV AUX[SI], DL
+    360	0192  88 85 004Br				     MOV AUX[DI], AL
+    361
+    362	0196						     LESS:
+    363	0196  47					     INC DI
+    364
+    365	0197  58					     POP AX
+    366	0198  5A					     POP DX
+    367	0199  E2 E1				     LOOP NEXTJ
+    368
+    369	019B  46				     INC SI
+    370	019C  59				     POP CX		     ;CX is used to count down for both	loops, that's why is+
+    371				     must be saved on the stack
+    372	019D  E2 D9			     LOOP NEXTI
+    373
+    374
+    375
+    376	019F  B9 0004			     MOV CX, 4
+    377	01A2  BE 0000			     MOV SI, 0
+    378
+    379	01A5				     NEXT3:			     ;The sorted digits	are placed back	into AX
+    380	01A5  F7 E3				     MUL BX		     ;Multiplies AX with 10 and	adds each digit, thus	    +
+    381				     reconstructing the	nr into	AX
+    382	01A7  52				     PUSH DX
+    383	01A8  33 D2				     XOR DX, DX
+    384	01AA  8A 94 004Br			     MOV DL, AUX[SI]	     ;it uses DX so that it adds into AX and not AL, thus   +
+    385				     carrying the value	on addition from AL to AH
+    386	01AE  03 C2				     ADD AX, DX
+    387	01B0  5A				     POP DX
+    388
+    389	01B1  46				     INC SI
+    390	01B2  E2 F1			     LOOP NEXT3
+    391
+    392
+    393	01B4  5B			     POP BX
+    394
+    395	01B5  C3		     RET
+    396	01B6			     SORT ENDP
+    397
+    398
+    399				     ;-----------------------------------------	INVRS PROCEDURE					    +
+Turbo Assembler	 Version 3.0	    04/30/24 23:19:45	    Page 8
+kconst.ASM
+
+
+
+    400				     -----------------------------------------------
+    401
+    402
+    403	01B6			     INVRS PROC	NEAR	     ;Takes the	nr in AX and computes its inverse in BX
+    404								     ;The result is the	original nr in AX and its inverse in BX
+    405
+    406	01B6  50			     PUSH AX
+    407	01B7  33 DB			     XOR BX, BX
+    408
+    409	01B9  B9 0004			     MOV CX, 4
+    410	01BC				     NEXT2:		     ;AX is divided by 10, BX is multiplied with 10 and	the rest    +
+    411				     from the division is added	to BX, thus forming the	nr in inverse order
+    412	01BC  51				     PUSH CX
+    413	01BD  B9 000A				     MOV CX, 10
+    414	01C0  F7 F1				     DIV CX
+    415
+    416	01C2  93				     XCHG AX, BX	     ;AX is used for multiplication, so	BX and AX must be   +
+    417				     exchanged several times
+    418	01C3  52				     PUSH DX
+    419	01C4  F7 E1				     MUL CX
+    420	01C6  5A				     POP DX
+    421	01C7  93				     XCHG BX, AX
+    422	01C8  03 DA				     ADD BX, DX
+    423
+    424	01CA  33 D2				     XOR DX, DX
+    425
+    426	01CC  59				     POP CX
+    427	01CD  E2 ED			     LOOP NEXT2
+    428	01CF  58			     POP AX
+    429
+    430	01D0  C3		     RET
+    431
+    432	01D1			     INVRS ENDP
+    433
+    434				     ;-----------------------------------------	ABSDIF PROCEDURE				    +
+    435				     -----------------------------------------------
+    436
+    437	01D1			     ABSDIF PROC NEAR
+    438								     ; Does the	absolute difference between AX and BX, stores it in +
+    439				     DX,
+    440	01D1  3B C3			     CMP AX, BX		     ; Puts the	bigger nr on AX, smaller on BX and theris absolute  +
+    441				     difference	on DX
+    442	01D3  77 07			     JA	AGREAT
+    443	01D5  8B D3			     MOV DX, BX
+    444	01D7  8B D8			     MOV BX, AX
+    445	01D9  EB 03 90			     JMP SKIP
+    446
+    447	01DC				     AGREAT:
+    448	01DC  8B D0			     MOV DX, AX
+    449
+    450	01DE				     SKIP:
+    451
+    452	01DE  52			     PUSH DX
+    453	01DF  2B D3			     SUB DX, BX
+    454
+    455	01E1  58			     POP AX
+    456
+Turbo Assembler	 Version 3.0	    04/30/24 23:19:45	    Page 9
+kconst.ASM
+
+
+
+    457
+    458	01E2  C3		     RET
+    459
+    460	01E3			     ABSDIF ENDP
+    461
+    462				     ;-----------------------------------------	SETTMP PROCEDURE				    +
+    463				     -----------------------------------------------
+    464
+    465	01E3			     SETTMP PROC NEAR				     ; A template was previously declared in the    +
+    466				     data segment, this	function fills it so that it may be written to the output
+    467										     ; puts AX into template at	position BX and	    +
+    468				     loads DX with the address of the template
+    469	01E3  B9 0004			     MOV CX, 4
+    470	01E6  8B F3			     MOV SI, BX
+    471	01E8  BB 000A			     MOV BX, 10
+    472	01EB  33 D2			     XOR DX, DX
+    473	01ED				     NEXTT:			     ;Each digit is taken from AX, converted into ascii	and +
+    474				     placed in its proper place	in the template
+    475	01ED  F7 F3				     DIV BX
+    476	01EF  83 C2 30				     ADD DX, '0'
+    477	01F2  88 94 004Fr			     MOV TEMPLT[SI], DL
+    478	01F6  33 D2				     XOR DX, DX
+    479	01F8  4E				     DEC SI
+    480	01F9  E2 F2			     LOOP NEXTT
+    481
+    482	01FB  BA 004Fr			     LEA DX, TEMPLT
+    483
+    484	01FE  C3		     RET
+    485
+    486	01FF			     SETTMP ENDP
+    487
+    488				     ;-----------------------------------------	WIF PROCEDURE					    +
+    489				     -----------------------------------------------
+    490
+    491	01FF			     WIF PROC NEAR   ; Opens the file and places its handle on BX
+    492
+    493
+    494	01FF  B4 3D			 MOV AH, 3DH ; Opens the file
+    495	0201  B0 00			 MOV AL, 0
+    496	0203  0A 06 009Dr		 OR AL,	READ_WRITE
+    497	0207  8B 16 009Br		 MOV DX, ADR_FILE_NAME
+    498	020B  CD 21			 INT 21H
+    499	020D  8B D8			 MOV BX, AX ; Gets file	handle
+    500
+    501	020F  C3		     RET
+    502	0210			     WIF ENDP
+    503
+    504				     ;-----------------------------------------------------------------------------------------------
+    505				     ---------
+    506
+    507	0210			     CODE ENDS
+    508				     END MAIN
+Turbo Assembler	 Version 3.0	    04/30/24 23:19:45	    Page 10
+Symbol Table
+
+
+
+
+Symbol Name			  Type	 Value
+
+??DATE				  Text	 "04/30/24"
+??FILENAME			  Text	 "kconst  "
+??TIME				  Text	 "23:19:45"
+??VERSION			  Number 0300
+@CPU				  Text	 0101H
+@CURSEG				  Text	 CODE
+@FILENAME			  Text	 KCONST
+@WORDSIZE			  Text	 2
+ABSDIF				  Near	 CODE:01D1
+ADR_FILE_NAME			  Word	 DATA:009B
+AGREAT				  Near	 CODE:01DC
+ATTR_NORMAL			  Word	 DATA:0090
+AUX				  Byte	 DATA:004B
+BEGN				  Near	 CODE:0016
+CHCK				  Near	 CODE:0063
+CHCK2				  Near	 CODE:00B8
+CIT				  Near	 CODE:0114
+DONE				  Near	 CODE:0113
+FILE_NAME			  Byte	 DATA:0092
+HAND				  Word	 DATA:009E
+INNR				  Byte	 DATA:002B
+INVRS				  Near	 CODE:01B6
+LESS				  Near	 CODE:0196
+MAIN				  Far	 CODE:0000
+MLP				  Near	 CODE:0025
+MLP2				  Near	 CODE:00A0
+MMLP2				  Near	 CODE:0099
+NEXT				  Near	 CODE:0138
+NEXT2				  Near	 CODE:01BC
+NEXT3				  Near	 CODE:01A5
+NEXT5				  Near	 CODE:00D2
+NEXTI				  Near	 CODE:0178
+NEXTJ				  Near	 CODE:017C
+NEXTS				  Near	 CODE:0167
+NEXTT				  Near	 CODE:01ED
+NOTA				  Near	 CODE:0103
+NOTI				  Near	 CODE:0080
+READ_WRITE			  Byte	 DATA:009D
+RETRY				  Near	 CODE:0114
+SETTMP				  Near	 CODE:01E3
+SKIP				  Near	 CODE:01DE
+SKIPF				  Near	 CODE:0068
+SKIPF2				  Near	 CODE:00BD
+SMPL				  Word	 DATA:00A0
+SORT				  Near	 CODE:015B
+TEMPLT				  Byte	 DATA:004F
+TEXT1				  Byte	 DATA:0000
+TEXT3				  Byte	 DATA:0062
+TEXT4				  Byte	 DATA:0070
+TEXT5				  Byte	 DATA:0088
+TEXTNR				  Byte	 DATA:0032
+WIF				  Near	 CODE:01FF
+Turbo Assembler	 Version 3.0	    04/30/24 23:19:45	    Page 11
+Symbol Table
+
+
+
+
+Macro Name
+
+SCR
+
+Groups & Segments		  Bit Size Align  Combine Class
+
+CODE				  16  0210 Para	  Public  CODE
+DATA				  16  00A2 Para	  Public  DATA
+
